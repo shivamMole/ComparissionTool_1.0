@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0" />
+    <title>Website Comparator</title>
+
+    <!-- Initialize theme early (no functionality change) -->
+    <script>
+      (function () {
+        try {
+          // Respect explicit user choice if saved
+          const saved = localStorage.getItem('theme'); // 'dark' | 'light' | null
+          // Otherwise follow OS preference
+          const prefersDark = window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const useDark = saved ? saved === 'dark' : prefersDark;
+
+          // Toggle the 'dark' class on the <html> element
+          if (useDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          // If anything goes wrong, default to light without breaking the app
+          document.documentElement.classList.remove('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

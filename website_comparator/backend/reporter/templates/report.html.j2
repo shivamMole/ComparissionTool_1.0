@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Comparison Report — {{ result.job_id }}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #1a202c; font-size: 14px; }
+  a { color: #3182ce; }
+
+  /* ---- Layout ---- */
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px 16px; }
+  header { background: #1a365d; color: #fff; padding: 20px 24px; }
+  header h1 { font-size: 22px; font-weight: 700; }
+  header p  { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+
+  /* ---- Score card ---- */
+  .score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
+  .score-card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); text-align: center; }
+  .score-card .val { font-size: 26px; font-weight: 700; }
+  .score-card .lbl { font-size: 11px; color: #718096; margin-top: 4px; }
+  .score-green  { color: #38a169; }
+  .score-yellow { color: #d69e2e; }
+  .score-red    { color: #e53e3e; }
+
+  /* ---- Tabs ---- */
+  .tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 2px solid #e2e8f0; margin: 24px 0 0; }
+  .tab-btn { padding: 8px 16px; border: none; background: #edf2f7; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; font-weight: 500; color: #4a5568; }
+  .tab-btn.active, .tab-btn:hover { background: #fff; color: #2b6cb0; border-bottom: 2px solid #2b6cb0; }
+  .tab-panel { display: none; background: #fff; border-radius: 0 6px 6px 6px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .tab-panel.active { display: block; }
+
+  /* ---- Inner section tabs ---- */
+  .inner-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; margin: 16px 0 0; }
+  .inner-tab-btn { padding: 6px 12px; border: none; background: #f7fafc; border-radius: 4px 4px 0 0; cursor: pointer; font-size: 12px; font-weight: 500; color: #718096; }
+  .inner-tab-btn.active, .inner-tab-btn:hover { background: #ebf8ff; color: #2b6cb0; border-bottom: 2px solid #2b6cb0; }
+  .inner-panel { display: none; padding: 12px 0; }
+  .inner-panel.active { display: block; }
+
+  /* ---- Screenshot diff ---- */
+  .ss-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .ss-box { text-align: center; }
+  .ss-box img { max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .ss-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #718096; margin-bottom: 6px; }
+
+  /* ---- Diff badge ---- */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge-ok     { background: #c6f6d5; color: #276749; }
+  .badge-warn   { background: #fefcbf; color: #744210; }
+  .badge-danger { background: #fed7d7; color: #822727; }
+  .badge-info   { background: #bee3f8; color: #2c5282; }
+
+  /* ---- Tables ---- */
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th { background: #edf2f7; text-align: left; padding: 8px 10px; font-weight: 600; color: #4a5568; }
+  td { padding: 7px 10px; border-bottom: 1px solid #f0f4f8; vertical-align: top; word-break: break-word; }
+  tr:hover td { background: #f7fafc; }
+  .added   { background: #f0fff4; }
+  .removed { background: #fff5f5; }
+  .changed { background: #fffaf0; }
+
+  /* ---- Summary bars ---- */
+  .bar-track { background: #e2e8f0; border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 4px; transition: width .4s; }
+  .bar-green  { background: #48bb78; }
+  .bar-yellow { background: #ecc94b; }
+  .bar-red    { background: #fc8181; }
+
+  /* ---- Misc ---- */
+  .section-title { font-size: 15px; font-weight: 700; color: #2d3748; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #e2e8f0; }
+  .subsection-title { font-size: 13px; font-weight: 600; color: #4a5568; margin: 14px 0 6px; }
+  .empty-msg { color: #a0aec0; font-style: italic; padding: 10px 0; }
+  .dl-btn { display: inline-block; margin-top: 8px; padding: 8px 18px; background: #2b6cb0; color: #fff; border-radius: 6px; text-decoration: none; font-size: 13px; }
+  .dl-btn:hover { background: #2c5282; }
+  footer { text-align: center; padding: 24px; color: #a0aec0; font-size: 12px; }
+  code { background: #edf2f7; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+  .meta-val { font-style: italic; color: #718096; }
+  .diff-count { display: inline-block; background: #edf2f7; border-radius: 12px; padding: 1px 8px; font-size: 12px; font-weight: 600; color: #4a5568; margin-left: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <h1>Website Comparison Report</h1>
+    <p>Job: {{ result.job_id }} &nbsp;|&nbsp; Source: {{ result.source_url }} &nbsp;&rarr;&nbsp; Target: {{ result.target_url }}</p>
+    <p>Viewport: {{ result.viewport.width }}×{{ result.viewport.height }}</p>
+  </div>
+</header>
+
+<div class="container">
+
+  {# ---- Summary Cards ---- #}
+  {% set s = result.summary %}
+  {% set score_cls = "score-green" if s.overall_score >= 90 else ("score-yellow" if s.overall_score >= 70 else "score-red") %}
+  <div class="score-grid">
+    <div class="score-card">
+      <div class="val {{ score_cls }}">{{ s.overall_score | round(1) }}</div>
+      <div class="lbl">Overall Score / 100</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.avg_pixel_diff_pct < 1 %}score-green{% elif s.avg_pixel_diff_pct < 5 %}score-yellow{% else %}score-red{% endif %}">
+        {{ s.avg_pixel_diff_pct | round(2) }}%
+      </div>
+      <div class="lbl">Avg Pixel Diff</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.screenshots_with_pixel_diff == 0 %}score-green{% elif s.screenshots_with_pixel_diff < s.total_screenshots %}score-yellow{% else %}score-red{% endif %}">
+        {{ s.screenshots_with_pixel_diff }}/{{ s.total_screenshots }}
+      </div>
+      <div class="lbl">Pages With Pixel Diff</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_text_blocks_removed + s.total_text_blocks_added == 0 %}score-green{% else %}score-yellow{% endif %}">
+        {{ s.total_text_blocks_added + s.total_text_blocks_removed }}
+      </div>
+      <div class="lbl">Text Block Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_layout_diffs == 0 %}score-green{% elif s.total_layout_diffs < 10 %}score-yellow{% else %}score-red{% endif %}">
+        {{ s.total_layout_diffs }}
+      </div>
+      <div class="lbl">Layout Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_style_diffs == 0 %}score-green{% elif s.total_style_diffs < 20 %}score-yellow{% else %}score-red{% endif %}">
+        {{ s.total_style_diffs }}
+      </div>
+      <div class="lbl">Style Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_link_diffs == 0 %}score-green{% else %}score-red{% endif %}">
+        {{ s.total_link_diffs }}
+      </div>
+      <div class="lbl">Link Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_meta_diffs == 0 %}score-green{% else %}score-yellow{% endif %}">
+        {{ s.total_meta_diffs }}
+      </div>
+      <div class="lbl">Meta / SEO Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_heading_diffs == 0 %}score-green{% else %}score-yellow{% endif %}">
+        {{ s.total_heading_diffs }}
+      </div>
+      <div class="lbl">Heading Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_image_diffs == 0 %}score-green{% else %}score-yellow{% endif %}">
+        {{ s.total_image_diffs }}
+      </div>
+      <div class="lbl">Image Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_icon_diffs == 0 %}score-green{% else %}score-yellow{% endif %}">
+        {{ s.total_icon_diffs }}
+      </div>
+      <div class="lbl">Icon Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_typography_diffs == 0 %}score-green{% elif s.total_typography_diffs < 10 %}score-yellow{% else %}score-red{% endif %}">
+        {{ s.total_typography_diffs }}
+      </div>
+      <div class="lbl">Typography Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_form_diffs == 0 %}score-green{% else %}score-red{% endif %}">
+        {{ s.total_form_diffs }}
+      </div>
+      <div class="lbl">Form Diffs</div>
+    </div>
+    <div class="score-card">
+      <div class="val {% if s.total_accessibility_diffs == 0 %}score-green{% else %}score-red{% endif %}">
+        {{ s.total_accessibility_diffs }}
+      </div>
+      <div class="lbl">Accessibility Diffs</div>
+    </div>
+  </div>
+
+  {# ---- Tabs per screenshot step ---- #}
+  <div class="tabs" id="tab-bar">
+    {% for step in result.steps %}
+    <button class="tab-btn {% if loop.first %}active{% endif %}"
+            onclick="showTab('step-{{ step.screenshot_name }}', this)">
+      {{ step.screenshot_name }}
+      {% if step.pixel_diff and step.pixel_diff.diff_percentage > 5 %}
+        <span class="badge badge-danger">{{ step.pixel_diff.diff_percentage | round(1) }}%</span>
+      {% elif step.pixel_diff and step.pixel_diff.diff_percentage > 0 %}
+        <span class="badge badge-warn">{{ step.pixel_diff.diff_percentage | round(1) }}%</span>
+      {% else %}
+        <span class="badge badge-ok">OK</span>
+      {% endif %}
+    </button>
+    {% endfor %}
+  </div>
+
+  {% for step in result.steps %}
+  <div class="tab-panel {% if loop.first %}active{% endif %}" id="step-{{ step.screenshot_name }}">
+
+    {# ---- Inner section navigation ---- #}
+    <div class="inner-tabs" id="inner-tabs-{{ step.screenshot_name }}">
+      <button class="inner-tab-btn active" onclick="showInner('{{ step.screenshot_name }}', 'visual', this)">Visual</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'content', this)">Content</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'meta', this)">Meta / SEO</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'headings', this)">Headings</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'images', this)">Images</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'icons', this)">Icons</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'typography', this)">Typography</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'style', this)">Styles</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'layout', this)">Layout</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'links', this)">Links</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'forms', this)">Forms</button>
+      <button class="inner-tab-btn" onclick="showInner('{{ step.screenshot_name }}', 'a11y', this)">Accessibility</button>
+    </div>
+
+    {# ===== Visual ===== #}
+    <div class="inner-panel active" id="{{ step.screenshot_name }}-visual">
+      <div class="section-title">Screenshots</div>
+      <div class="ss-grid">
+        <div class="ss-box">
+          <div class="ss-label">Source</div>
+          {% if step.pixel_diff %}
+          <img src="{{ encode_image(step.pixel_diff.source_path) }}" alt="Source screenshot">
+          {% else %}<p class="empty-msg">No screenshot captured</p>{% endif %}
+        </div>
+        <div class="ss-box">
+          <div class="ss-label">Diff Overlay</div>
+          {% if step.pixel_diff %}
+          <img src="{{ encode_image(step.pixel_diff.diff_path) }}" alt="Diff image">
+          {% else %}<p class="empty-msg">—</p>{% endif %}
+        </div>
+        <div class="ss-box">
+          <div class="ss-label">Target</div>
+          {% if step.pixel_diff %}
+          <img src="{{ encode_image(step.pixel_diff.target_path) }}" alt="Target screenshot">
+          {% else %}<p class="empty-msg">No screenshot captured</p>{% endif %}
+        </div>
+      </div>
+
+      {% if step.pixel_diff %}
+      <p style="margin-top:10px;">
+        Pixel diff: <strong>{{ step.pixel_diff.diff_pixels | int }}</strong> px
+        ({{ step.pixel_diff.diff_percentage | round(3) }}% of {{ step.pixel_diff.total_pixels | int }} total)
+        &nbsp;|&nbsp; Diff regions: {{ step.pixel_diff.diff_regions | length }}
+      </p>
+      <div class="bar-track" style="margin-top:6px; max-width:400px;">
+        {% set bar_cls = "bar-green" if step.pixel_diff.diff_percentage < 1 else ("bar-yellow" if step.pixel_diff.diff_percentage < 5 else "bar-red") %}
+        <div class="bar-fill {{ bar_cls }}" style="width: {{ [step.pixel_diff.diff_percentage * 10, 100] | min }}%;"></div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# ===== Content / Text ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-content">
+      <div class="section-title">Content / Text Differences</div>
+      {% if step.text_diff %}
+      {% set td = step.text_diff %}
+      {% if td.added or td.removed or td.changed %}
+      <table>
+        <thead><tr><th>Type</th><th>Source Text</th><th>Target Text</th></tr></thead>
+        <tbody>
+          {% for item in td.removed %}
+          <tr class="removed"><td><span class="badge badge-danger">Removed</span></td><td>{{ item }}</td><td>—</td></tr>
+          {% endfor %}
+          {% for item in td.added %}
+          <tr class="added"><td><span class="badge badge-ok">Added</span></td><td>—</td><td>{{ item }}</td></tr>
+          {% endfor %}
+          {% for item in td.changed %}
+          <tr class="changed"><td><span class="badge badge-warn">Changed</span></td><td>{{ item.source }}</td><td>{{ item.target }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No text differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Text diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Meta / SEO ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-meta">
+      <div class="section-title">Meta / SEO Differences</div>
+      {% if step.meta_diff %}
+      {% set md = step.meta_diff %}
+      <div class="subsection-title">Page Title</div>
+      {% if md.source_title != md.target_title %}
+      <table>
+        <thead><tr><th>Source Title</th><th>Target Title</th></tr></thead>
+        <tbody><tr class="changed"><td>{{ md.source_title or '(empty)' }}</td><td>{{ md.target_title or '(empty)' }}</td></tr></tbody>
+      </table>
+      {% else %}
+      <p style="color:#38a169; margin-bottom:8px;">&#10003; Titles match: <em>{{ md.source_title }}</em></p>
+      {% endif %}
+
+      {% if md.diffs %}
+      <div class="subsection-title">Changed Meta Tags</div>
+      <table>
+        <thead><tr><th>Meta Field</th><th>Source Value</th><th>Target Value</th></tr></thead>
+        <tbody>
+          {% for d in md.diffs %}
+          <tr class="changed">
+            <td><code>{{ d.field }}</code></td>
+            <td class="meta-val">{{ d.source_value or '(missing)' }}</td>
+            <td class="meta-val">{{ d.target_value or '(missing)' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No meta tag differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Meta diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Headings ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-headings">
+      <div class="section-title">Heading Differences (H1–H6)</div>
+      {% if step.heading_diff %}
+      {% set hd = step.heading_diff %}
+      {% if hd.added or hd.removed or hd.changed %}
+      <table>
+        <thead><tr><th>Type</th><th>Level</th><th>Source Text</th><th>Target Text</th></tr></thead>
+        <tbody>
+          {% for h in hd.removed %}
+          <tr class="removed">
+            <td><span class="badge badge-danger">Removed</span></td>
+            <td><code>{{ h.level }}</code></td>
+            <td>{{ h.text }}</td><td>—</td>
+          </tr>
+          {% endfor %}
+          {% for h in hd.added %}
+          <tr class="added">
+            <td><span class="badge badge-ok">Added</span></td>
+            <td><code>{{ h.level }}</code></td>
+            <td>—</td><td>{{ h.text }}</td>
+          </tr>
+          {% endfor %}
+          {% for h in hd.changed %}
+          <tr class="changed">
+            <td><span class="badge badge-warn">Changed</span></td>
+            <td><code>{{ h.level }}</code></td>
+            <td>{{ h.source_text }}</td><td>{{ h.target_text }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No heading differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Heading diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Images ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-images">
+      <div class="section-title">Image Differences</div>
+      {% if step.image_diff %}
+      {% set imd = step.image_diff %}
+      <p style="margin-bottom:10px;">
+        Source: <strong>{{ imd.source_count }}</strong> images &nbsp;|&nbsp;
+        Target: <strong>{{ imd.target_count }}</strong> images
+      </p>
+      {% if imd.missing_in_target or imd.extra_in_target or imd.alt_changed %}
+      <table>
+        <thead><tr><th>Type</th><th>Image</th><th>Source Alt</th><th>Target Alt</th></tr></thead>
+        <tbody>
+          {% for img in imd.missing_in_target %}
+          <tr class="removed">
+            <td><span class="badge badge-danger">Missing</span></td>
+            <td>{{ img.src }}</td><td>{{ img.alt or '(none)' }}</td><td>—</td>
+          </tr>
+          {% endfor %}
+          {% for img in imd.extra_in_target %}
+          <tr class="added">
+            <td><span class="badge badge-ok">New</span></td>
+            <td>{{ img.src }}</td><td>—</td><td>{{ img.alt or '(none)' }}</td>
+          </tr>
+          {% endfor %}
+          {% for d in imd.alt_changed %}
+          <tr class="changed">
+            <td><span class="badge badge-warn">Alt Changed</span></td>
+            <td>{{ d.src }}</td><td>{{ d.source_alt }}</td><td>{{ d.target_alt }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No image differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Image diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Icons ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-icons">
+      <div class="section-title">Icon Differences</div>
+      {% if step.icon_diff %}
+      {% set icd = step.icon_diff %}
+      <p style="margin-bottom:10px;">
+        Source: <strong>{{ icd.source_count }}</strong> icons &nbsp;|&nbsp;
+        Target: <strong>{{ icd.target_count }}</strong> icons
+      </p>
+      {% if icd.missing_in_target or icd.extra_in_target %}
+      <table>
+        <thead><tr><th>Type</th><th>Icon Type</th><th>Identifier</th><th>ARIA Label</th></tr></thead>
+        <tbody>
+          {% for icon in icd.missing_in_target %}
+          <tr class="removed">
+            <td><span class="badge badge-danger">Missing</span></td>
+            <td>{{ icon.type }}</td><td><code>{{ icon.identifier }}</code></td><td>{{ icon.aria_label or '—' }}</td>
+          </tr>
+          {% endfor %}
+          {% for icon in icd.extra_in_target %}
+          <tr class="added">
+            <td><span class="badge badge-ok">New</span></td>
+            <td>{{ icon.type }}</td><td><code>{{ icon.identifier }}</code></td><td>{{ icon.aria_label or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No icon differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Icon diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Typography ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-typography">
+      <div class="section-title">Typography Differences</div>
+      {% if step.typography_diff %}
+      {% set tyd = step.typography_diff %}
+      {% if tyd.diffs %}
+      <table>
+        <thead><tr><th>Element</th><th>Property</th><th>Source Value</th><th>Target Value</th></tr></thead>
+        <tbody>
+          {% for d in tyd.diffs %}
+          <tr class="changed">
+            <td><code>{{ d.element }}</code></td>
+            <td>{{ d.property }}</td>
+            <td>{{ d.source_value }}</td>
+            <td>{{ d.target_value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No typography differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Typography diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Styles (grouped) ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-style">
+      <div class="section-title">CSS Style Differences</div>
+      {% if step.style_diff %}
+      {% set sd = step.style_diff %}
+
+      {# Colors #}
+      <div class="subsection-title">Colors <span class="diff-count">{{ sd.color_diffs | length }}</span></div>
+      {% if sd.color_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.color_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No color differences.</p>{% endif %}
+
+      {# Typography styles #}
+      <div class="subsection-title">Typography Styles <span class="diff-count">{{ sd.typography_diffs | length }}</span></div>
+      {% if sd.typography_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.typography_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No typography style differences.</p>{% endif %}
+
+      {# Spacing #}
+      <div class="subsection-title">Spacing (Margin / Padding / Gap) <span class="diff-count">{{ sd.spacing_diffs | length }}</span></div>
+      {% if sd.spacing_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.spacing_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No spacing differences.</p>{% endif %}
+
+      {# Borders #}
+      <div class="subsection-title">Borders &amp; Radius <span class="diff-count">{{ sd.border_diffs | length }}</span></div>
+      {% if sd.border_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.border_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No border differences.</p>{% endif %}
+
+      {# Layout styles #}
+      <div class="subsection-title">Layout (Display / Position / Flex / Grid) <span class="diff-count">{{ sd.layout_diffs | length }}</span></div>
+      {% if sd.layout_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.layout_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No layout style differences.</p>{% endif %}
+
+      {# Effects #}
+      <div class="subsection-title">Effects (Shadow / Opacity / Transform) <span class="diff-count">{{ sd.effect_diffs | length }}</span></div>
+      {% if sd.effect_diffs %}
+      <table>
+        <thead><tr><th>Selector</th><th>Property</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in sd.effect_diffs %}
+          <tr class="changed"><td><code>{{ d.selector }}</code></td><td>{{ d.property }}</td><td>{{ d.source_value }}</td><td>{{ d.target_value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty-msg">No effect differences.</p>{% endif %}
+
+      {% else %}
+      <p class="empty-msg">Style diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Layout ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-layout">
+      <div class="section-title">Layout / Positioning Differences</div>
+      {% if step.layout_diff %}
+      {% set ld = step.layout_diff %}
+      {% if ld.position_diffs or ld.missing_in_target or ld.missing_in_source %}
+      <table>
+        <thead><tr><th>Element</th><th>&Delta;X (px)</th><th>&Delta;Y (px)</th><th>&Delta;Width</th><th>&Delta;Height</th></tr></thead>
+        <tbody>
+          {% for pd in ld.position_diffs %}
+          <tr><td><code>{{ pd.selector }}</code></td><td>{{ pd.dx }}</td><td>{{ pd.dy }}</td><td>{{ pd.dw }}</td><td>{{ pd.dh }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if ld.missing_in_target %}
+      <p style="margin-top:10px;"><strong>Missing in target:</strong> {{ ld.missing_in_target | join(", ") }}</p>
+      {% endif %}
+      {% if ld.missing_in_source %}
+      <p style="margin-top:6px;"><strong>New in target:</strong> {{ ld.missing_in_source | join(", ") }}</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">No layout differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Layout diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Links ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-links">
+      <div class="section-title">Link Differences</div>
+      {% if step.link_diff %}
+      {% set lkd = step.link_diff %}
+      {% if lkd.missing_in_target or lkd.extra_in_target %}
+      <table>
+        <thead><tr><th>Type</th><th>URL</th></tr></thead>
+        <tbody>
+          {% for url in lkd.missing_in_target %}
+          <tr class="removed"><td><span class="badge badge-danger">Missing</span></td><td>{{ url }}</td></tr>
+          {% endfor %}
+          {% for url in lkd.extra_in_target %}
+          <tr class="added"><td><span class="badge badge-ok">New</span></td><td>{{ url }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No link differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Link diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Forms ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-forms">
+      <div class="section-title">Form Differences</div>
+      {% if step.form_diff %}
+      {% set fd = step.form_diff %}
+      <p style="margin-bottom:10px;">
+        Source fields: <strong>{{ fd.source_field_count }}</strong> &nbsp;|&nbsp;
+        Target fields: <strong>{{ fd.target_field_count }}</strong>
+      </p>
+      {% if fd.diffs %}
+      <table>
+        <thead><tr><th>Change</th><th>Field Type</th><th>Name</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in fd.diffs %}
+          <tr class="{% if d.change == 'removed' %}removed{% elif d.change == 'added' %}added{% else %}changed{% endif %}">
+            <td>
+              {% if d.change == 'removed' %}<span class="badge badge-danger">Removed</span>
+              {% elif d.change == 'added' %}<span class="badge badge-ok">Added</span>
+              {% else %}<span class="badge badge-warn">{{ d.change | replace('_', ' ') | title }}</span>{% endif %}
+            </td>
+            <td><code>{{ d.field_type }}</code></td>
+            <td>{{ d.name }}</td>
+            <td>{{ d.source_value or '—' }}</td>
+            <td>{{ d.target_value or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No form differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Form diff data not available.</p>
+      {% endif %}
+    </div>
+
+    {# ===== Accessibility ===== #}
+    <div class="inner-panel" id="{{ step.screenshot_name }}-a11y">
+      <div class="section-title">Accessibility Differences</div>
+      {% if step.accessibility_diff %}
+      {% set ad = step.accessibility_diff %}
+      <p style="margin-bottom:10px;">
+        Images missing alt — Source: <strong>{{ ad.source_missing_alts }}</strong>
+        &nbsp;|&nbsp; Target: <strong>{{ ad.target_missing_alts }}</strong>
+        {% if ad.target_missing_alts < ad.source_missing_alts %}
+        &nbsp;<span class="badge badge-ok">Improved</span>
+        {% elif ad.target_missing_alts > ad.source_missing_alts %}
+        &nbsp;<span class="badge badge-danger">Regression</span>
+        {% endif %}
+      </p>
+      {% if ad.diffs %}
+      <table>
+        <thead><tr><th>Issue</th><th>Element</th><th>Source</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for d in ad.diffs %}
+          <tr class="{% if 'removed' in d.issue %}removed{% elif 'added' in d.issue %}added{% else %}changed{% endif %}">
+            <td>
+              {% if 'removed' in d.issue %}<span class="badge badge-danger">{{ d.issue | replace('_', ' ') | title }}</span>
+              {% elif 'added' in d.issue %}<span class="badge badge-ok">{{ d.issue | replace('_', ' ') | title }}</span>
+              {% else %}<span class="badge badge-warn">{{ d.issue | replace('_', ' ') | title }}</span>{% endif %}
+            </td>
+            <td><code>{{ d.element }}</code></td>
+            <td>{{ d.source_value }}</td>
+            <td>{{ d.target_value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-msg">No accessibility differences detected.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty-msg">Accessibility diff data not available.</p>
+      {% endif %}
+    </div>
+
+  </div>
+  {% endfor %}
+
+  <p style="margin-top: 24px;">
+    <a class="dl-btn" href="#" onclick="downloadReport()">Download This Report</a>
+  </p>
+
+</div>
+
+<footer>
+  Generated by Website Comparator &nbsp;|&nbsp; {{ result.job_id }}
+</footer>
+
+<script>
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function showInner(stepName, section, btn) {
+    const panel = document.getElementById(stepName + '-' + section);
+    if (!panel) return;
+    const container = panel.parentElement;
+    container.querySelectorAll('.inner-panel').forEach(p => p.classList.remove('active'));
+    container.parentElement.querySelectorAll('.inner-tab-btn').forEach(b => b.classList.remove('active'));
+    panel.classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function downloadReport() {
+    const blob = new Blob([document.documentElement.outerHTML], {type: 'text/html'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'comparison_report_{{ result.job_id }}.html';
+    a.click();
+  }
+</script>
+</body>
+</html>
